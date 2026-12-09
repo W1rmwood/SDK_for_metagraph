@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metagraph-agent-sdk"
+version = "0.1.0"
+description = "Async Python SDK and memory interface for the Metagraph Storage API"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+dependencies = [
+  "httpx>=0.27",
+  "pydantic>=2.8",
+  "tenacity>=8.2",
+]
+
+[project.optional-dependencies]
+langgraph = ["langgraph>=0.2"]
+test = [
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+  "respx>=0.21",
+  "build>=1.2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metagraph_sdk"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src"]

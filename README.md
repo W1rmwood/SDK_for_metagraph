@@ -1,0 +1,82 @@
+# Metagraph Agent SDK
+
+Асинхронный Python 3.12+ SDK для хранилища Metagraph Storage OpenAPI 1.0.0 и память ИИ-агентов. Пакет содержит все 16 описанных HTTP-операций, Pydantic-модели, повторы временных ошибок, Circuit Breaker и адаптер LangGraph.
+
+## Установка
+
+```powershell
+cd .\python_sdk
+py -m pip install -e .
+py -m pip install -e '.[langgraph,test]' 
+```
+
+`LangGraph` не импортируется при обычном использовании пакета.
+
+## Краткий пример
+
+```python
+import asyncio
+from metagraph_sdk import MetagraphClient, MemoryScope
+
+async def main():
+    async with MetagraphClient("http://localhost:5080") as client:
+        memory = client.memory(MemoryScope(
+            agentId="assistant",
+            userId="alice",
+        ))
+        await memory.put("Пользователь предпочитает Python", kind="Semantic")
+        facts = await memory.search("Python")
+        print([fact.content for fact in facts])
+
+asyncio.run(main())
+```
+
+## Тесты
+
+```powershell
+py -m pip install -e '.[test]'
+py -m pytest
+```
+
+Интеграционный тест пропускается, если не задан `METAGRAPH_TEST_URL`:
+
+```powershell
+$env:METAGRAPH_TEST_URL = 'http://localhost:5080'
+py -m pytest
+```
+
+## Демонстрация LangGraph
+
+Настройте подключение и область памяти:
+
+```powershell
+$env:METAGRAPH_URL = 'http://localhost:5080'
+$env:METAGRAPH_AGENT_ID = 'demo-agent'
+$env:METAGRAPH_USER_ID = 'alice'
+$env:METAGRAPH_SESSION_ID = 'demo-session'
+$env:METAGRAPH_TASK_ID = 'language-example'
+py -m pip install -e '.[langgraph]'
+```
+
+Первый процесс сохраняет факт:
+
+```powershell
+py .\examples\langgraph_demo.py remember 'Пользователь предпочитает Python'
+```
+
+Новый процесс читает тот же факт только по конфигурации области памяти:
+
+```powershell
+py .\examples\langgraph_demo.py recall
+```
+
+Замените факт на `Пользователь предпочитает JavaScript` и повторите первый и второй этапы, чтобы увидеть другой шаблон.
+
+## Расхождения с контрактом
+
+| Требование | Поддержка | Чего не хватает от сервера |
+|---|---|---|
+| get/update/delete/history элемента памяти | Не реализовано без маршрута-подмены | В памяти YAML есть только `PUT /api/v1/memory/items` и `POST /api/v1/memory/search`; отдельного чтения, изменения, удаления и истории записи нет |
+| Удаление элемента метаграфа | Не реализовано без маршрута-подмены | В YAML нет `DELETE /api/v1/elements/{id}` |
+| Текстовый XQuery-подобный запрос метаграфа | Не реализовано; есть структурированный запрос | В YAML нет текстового маршрута или поля `queryText` для `/api/v1/query/structured` |
+| Поиск памяти по `queryText` | Реализован через `POST /api/v1/memory/search` | Ничего дополнительно в SDK не требуется |
