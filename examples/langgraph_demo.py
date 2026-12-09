@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import json
 import os
 
 from langgraph.graph import END, START, StateGraph
@@ -44,6 +45,37 @@ def make_graph(adapter: LangGraphMemoryAdapter):
     return graph
 
 
+async def run_proposal_create(reason: str, operation_type: str, target_id: str | None, payload: dict) -> dict:
+    base_url = os.getenv("METAGRAPH_URL", "http://localhost:5080")
+    async with MetagraphClient(base_url) as client:
+        head = await client.head_revision()
+        operation = {
+            "operationType": operation_type,
+            "payload": payload,
+        }
+        if target_id is not None:
+            operation["targetId"] = target_id
+        proposal = await client.create_proposal({
+            "agentId": os.getenv("METAGRAPH_AGENT_ID", "demo-agent"),
+            "sessionId": os.getenv("METAGRAPH_SESSION_ID", "demo-session"),
+            "baseRevision": head.revision,
+            "reason": reason,
+            "operations": [operation],
+        })
+        return proposal.model_dump(by_alias=True)
+
+
+async def run_proposal_decide(proposal_id: str, approve: bool, reviewer: str, comment: str | None) -> dict:
+    base_url = os.getenv("METAGRAPH_URL", "http://localhost:5080")
+    async with MetagraphClient(base_url) as client:
+        proposal = await client.decide_proposal(proposal_id, {
+            "approve": approve,
+            "reviewer": reviewer,
+            "comment": comment,
+        })
+        return proposal.model_dump(by_alias=True)
+
+
 async def run(mode: str, fact: str | None, query: str) -> dict:
     base_url = os.getenv("METAGRAPH_URL", "http://localhost:5080")
     async with MetagraphClient(base_url) as client:
@@ -63,11 +95,32 @@ def main() -> None:
     remember = sub.add_parser("remember")
     remember.add_argument("fact")
     sub.add_parser("recall").add_argument("--query", default="Python programming language preference")
+
+    proposal_create = sub.add_parser("proposal-create")
+    proposal_create.add_argument("--reason", default="Demo proposed change")
+    proposal_create.add_argument("--operation", choices=["CreateElement", "UpdateElement", "MutateLink", "InternKey"], default="CreateElement")
+    proposal_create.add_argument("--target-id")
+    proposal_create.add_argument("--payload", default="{}")
+
+    proposal_decide = sub.add_parser("proposal-decide")
+    proposal_decide.add_argument("proposal-id")
+    proposal_decide.add_argument("--approve", action="store_true")
+    proposal_decide.add_argument("--reject", action="store_true")
+    proposal_decide.add_argument("--reviewer", default="human-reviewer")
+    proposal_decide.add_argument("--comment")
     args = parser.parse_args()
 
-    fact = getattr(args, "fact", None)
-    query = getattr(args, "query", "Python programming language preference")
-    result = asyncio.run(run(args.mode, fact, query))
+    if args.mode == "proposal-create":
+        payload = json.loads(args.payload)
+        result = asyncio.run(run_proposal_create(args.reason, args.operation, args.target_id, payload))
+    elif args.mode == "proposal-decide":
+        if args.approve == args.reject:
+            parser.error("Specify exactly one of --approve or --reject")
+        result = asyncio.run(run_proposal_decide(args.proposal_id, args.approve, args.reviewer, args.comment))
+    else:
+        fact = getattr(args, "fact", None)
+        query = getattr(args, "query", "Python programming language preference")
+        result = asyncio.run(run(args.mode, fact, query))
     print(result)
 
 

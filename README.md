@@ -72,6 +72,23 @@ py .\examples\langgraph_demo.py recall
 
 Замените факт на `Пользователь предпочитает JavaScript` и повторите первый и второй этапы, чтобы увидеть другой шаблон.
 
+## Демо контролируемой записи
+
+Создайте предложение на текущей ревизии хранилища:
+
+```powershell
+py .\examples\langgraph_demo.py proposal-create --reason 'Create demo element' --operation CreateElement --payload '{"type":"DemoElement","attributes":{}}'
+```
+
+Команда выводит `proposalId` со статусом `Pending`. После применения или отклонения передайте этот идентификатор отдельно:
+
+```powershell
+py .\examples\langgraph_demo.py proposal-decide 'P#1' --approve
+py .\examples\langgraph_demo.py proposal-decide 'P#2' --reject
+```
+
+Устаревшая базовая ревизия будет обработана SDK как `RevisionConflictError` с HTTP-статусом `409`; основные данные не меняются до решения по предложению.
+
 ## Расхождения с контрактом
 
 | Требование | Поддержка | Чего не хватает от сервера |
