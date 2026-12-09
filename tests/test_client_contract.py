@@ -127,6 +127,37 @@ async def test_memory_scope_is_not_mixed(client):
 
 @pytest.mark.asyncio
 @respx.mock
+async def test_typed_requests_preserve_zero_false_and_empty_lists(client):
+    from metagraph_sdk import LinkMutationRequest, SliceRequest, UpdateElementRequest
+
+    update_route = respx.patch("http://storage.test/api/v1/elements/Atom%23101").mock(
+        return_value=httpx.Response(200, json={"id": "Atom#101", "revision": 0})
+    )
+    await client.update_element(
+        "Atom#101",
+        UpdateElementRequest(removeAttributes=[], removeChildren=[], author="sdk"),
+    )
+    update_body = update_route.calls.last.request.content
+    assert b'"removeAttributes":[]' in update_body
+    assert b'"removeChildren":[]' in update_body
+
+    slice_route = respx.post("http://storage.test/api/v1/multidimensional/slice").mock(
+        return_value=httpx.Response(200, json={"revision": 0, "matches": []})
+    )
+    await client.query_multidimensional_slice(SliceRequest(revision=0, mustContainPairs=[]))
+    assert b'"revision":0' in slice_route.calls.last.request.content
+
+    link_route = respx.post("http://storage.test/api/v1/links").mock(
+        return_value=httpx.Response(200, json={"id": "Link#1", "revision": 0})
+    )
+    await client.mutate_link(
+        LinkMutationRequest(kind="Edge", fromId="Atom#1", toId="Atom#2", active=False)
+    )
+    assert b'"active":false' in link_route.calls.last.request.content
+
+
+@pytest.mark.asyncio
+@respx.mock
 async def test_revision_conflict_is_distinct_and_no_retry(client):
     route = respx.post("http://storage.test/api/v1/proposals/P1/decision").mock(
         return_value=httpx.Response(409, json={"error": "conflict"})
@@ -135,6 +166,7 @@ async def test_revision_conflict_is_distinct_and_no_retry(client):
         await client.decide_proposal("P1", {"approve": True, "reviewer": "human"})
     assert error.value.status == 409
     assert route.call_count == 1
+    assert client.transport.circuit_breaker.failures == 0
 
 
 @pytest.mark.asyncio

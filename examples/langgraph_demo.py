@@ -41,8 +41,6 @@ def make_graph(adapter: LangGraphMemoryAdapter):
     graph = StateGraph(dict)
     graph.add_node("remember", remember)
     graph.add_node("recall", recall)
-    if __name__ == "__main__":
-        pass
     return graph
 
 

@@ -13,6 +13,7 @@ from .models import (
     HistoryResponse,
     InternKeyResponse,
     MemoryItem,
+    MemoryScope,
     MetagraphElement,
     Proposal,
     RevisionInfo,
@@ -41,7 +42,7 @@ class MetagraphClient:
     async def aclose(self) -> None:
         await self.transport.aclose()
 
-    def memory(self, scope: Any) -> Memory:
+    def memory(self, scope: MemoryScope) -> Memory:
         return Memory(self, scope)
 
     def _parse(self, model: type[T], data: Any, operation_name: str) -> T:

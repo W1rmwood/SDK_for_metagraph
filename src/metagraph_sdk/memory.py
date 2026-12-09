@@ -2,21 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
-
-from .models import MemoryItem
+from .models import MemoryItem, MemoryScope
 
 if TYPE_CHECKING:
     from .client import MetagraphClient
-
-
-class MemoryScope(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    agent_id: str = Field(alias="agentId")
-    user_id: str | None = Field(default=None, alias="userId")
-    session_id: str | None = Field(default=None, alias="sessionId")
-    task_id: str | None = Field(default=None, alias="taskId")
 
 
 MemoryKind = Literal["Working", "Episodic", "Semantic"]

@@ -116,10 +116,119 @@ class MemoryItem(APIModel):
     created_at_utc: str = Field(alias="createdAtUtc")
 
 
+class CreateElementRequest(APIModel):
+    type: str
+    attributes: dict[str, TypedLiteral] | None = None
+    children: list[str] | None = None
+    author: str | None = None
+    comment: str | None = None
+
+
+class UpdateElementRequest(APIModel):
+    set_attributes: dict[str, TypedLiteral] | None = Field(default=None, alias="setAttributes")
+    remove_attributes: list[str] | None = Field(default=None, alias="removeAttributes")
+    add_children: list[str] | None = Field(default=None, alias="addChildren")
+    remove_children: list[str] | None = Field(default=None, alias="removeChildren")
+    author: str | None = None
+    comment: str | None = None
+
+
+class InternKeyRequest(APIModel):
+    pairs: list[AxisValuePair]
+    attach_values: list[str] | None = Field(default=None, alias="attachValues")
+
+
+class SliceRequest(APIModel):
+    must_contain_pairs: list[AxisValuePair] | None = Field(default=None, alias="mustContainPairs")
+    contains_gep_id: str | None = Field(default=None, alias="containsGepId")
+    revision: int | None = None
+
+
+class LinkMutationRequest(APIModel):
+    kind: str
+    from_id: str = Field(alias="fromId")
+    to_id: str = Field(alias="toId")
+    source_port: str | None = Field(default=None, alias="sourcePort")
+    target_port: str | None = Field(default=None, alias="targetPort")
+    active: bool
+    author: str | None = None
+
+
+class FilterClause(APIModel):
+    field: str
+    operator: Literal["eq", "neq", "gt", "gte", "lt", "lte", "startsWith", "contains", "in"]
+    value: TypedLiteral
+
+
+class TraversalStep(APIModel):
+    direction: Literal["outbound", "inbound", "children", "parents", "keysWithMember"]
+    link_kind: str = Field(alias="linkKind")
+    target_type: str | None = Field(default=None, alias="targetType")
+    max_depth: int = Field(default=1, alias="maxDepth")
+
+
+class SortClause(APIModel):
+    field: str
+    descending: bool = False
+
+
+class AggregateClause(APIModel):
+    function: Literal["count", "sum", "min", "max", "avg"]
+    alias: str
+    field: str | None = None
+
+
+class StructuredQueryRequest(APIModel):
+    element_type: str | None = Field(default=None, alias="elementType")
+    filters: list[FilterClause] | None = None
+    traversals: list[TraversalStep] | None = None
+    select_fields: list[str] | None = Field(default=None, alias="selectFields")
+    group_by_fields: list[str] | None = Field(default=None, alias="groupByFields")
+    aggregates: list[AggregateClause] | None = None
+    order_by: list[SortClause] | None = Field(default=None, alias="orderBy")
+    skip: int = 0
+    take: int = 100
+    revision: int | None = None
+
+
+class MemoryPutRequest(APIModel):
+    scope: MemoryScope
+    memory_kind: Literal["Working", "Episodic", "Semantic"] = Field(alias="memoryKind")
+    key: str | None = None
+    content: str
+    structured_fact: dict[str, TypedLiteral] | None = Field(default=None, alias="structuredFact")
+    tags: list[str] | None = None
+    source: str | None = None
+    author: str | None = None
+
+
+class MemorySearchRequest(APIModel):
+    scope: MemoryScope
+    memory_kind: Literal["Working", "Episodic", "Semantic"] | None = Field(default=None, alias="memoryKind")
+    query_text: str | None = Field(default=None, alias="queryText")
+    tags: list[str] | None = None
+    limit: int = 20
+    revision: int | None = None
+
+
 class ProposalOperation(APIModel):
     operation_type: Literal["CreateElement", "UpdateElement", "MutateLink", "InternKey"] = Field(alias="operationType")
     target_id: str | None = Field(default=None, alias="targetId")
     payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class CreateProposalRequest(APIModel):
+    agent_id: str = Field(alias="agentId")
+    session_id: str | None = Field(default=None, alias="sessionId")
+    base_revision: int = Field(alias="baseRevision")
+    reason: str
+    operations: list[ProposalOperation]
+
+
+class ProposalDecisionRequest(APIModel):
+    approve: bool
+    reviewer: str
+    comment: str | None = None
 
 
 class Proposal(APIModel):
