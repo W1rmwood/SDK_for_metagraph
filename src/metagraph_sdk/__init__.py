@@ -13,6 +13,7 @@ from .models import (
     StructuredQueryRequest,
     UpdateElementRequest,
 )
+from .query_text import CompiledQuery, compile_query
 from .transport import (
     HTTPError,
     InvalidResponseError,
@@ -23,24 +24,26 @@ from .transport import (
 )
 
 __all__ = [
-    "MetagraphClient",
+    "CompiledQuery",
+    "CreateElementRequest",
+    "CreateProposalRequest",
+    "HTTPError",
+    "InternKeyRequest",
+    "InvalidResponseError",
+    "LinkMutationRequest",
     "Memory",
-    "MemoryScope",
     "MemoryItem",
+    "MemoryPutRequest",
+    "MemoryScope",
+    "MemorySearchRequest",
+    "MetagraphClient",
+    "ProposalDecisionRequest",
+    "RevisionConflictError",
     "SDKError",
+    "SliceRequest",
+    "StructuredQueryRequest",
     "TimeoutError",
     "UnavailableError",
-    "HTTPError",
-    "RevisionConflictError",
-    "InvalidResponseError",
-    "CreateElementRequest",
     "UpdateElementRequest",
-    "InternKeyRequest",
-    "SliceRequest",
-    "LinkMutationRequest",
-    "StructuredQueryRequest",
-    "MemoryPutRequest",
-    "MemorySearchRequest",
-    "CreateProposalRequest",
-    "ProposalDecisionRequest",
+    "compile_query",
 ]

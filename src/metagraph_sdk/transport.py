@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json as stdlib_json
 import time
 from collections.abc import Mapping
-from typing import Any
+from types import TracebackType
+from typing import Any, Self
 from urllib.parse import urlparse
 
 import httpx
@@ -107,10 +109,15 @@ class HTTPTransport:
         self.circuit_breaker = circuit_breaker or CircuitBreaker()
         self._client = httpx.AsyncClient(timeout=timeout, follow_redirects=False)
 
-    async def __aenter__(self) -> HTTPTransport:
+    async def __aenter__(self) -> Self:
         return self
 
-    async def __aexit__(self, _exc_type: Any, _exc: Any, _tb: Any) -> None:
+    async def __aexit__(
+        self,
+        _exc_type: type[BaseException] | None,
+        _exc: BaseException | None,
+        _tb: TracebackType | None,
+    ) -> None:
         await self.aclose()
 
     async def aclose(self) -> None:
@@ -153,7 +160,7 @@ class HTTPTransport:
             if response.status_code == 409:
                 try:
                     detail = response.json()
-                except Exception:
+                except stdlib_json.JSONDecodeError:
                     detail = response.text
                 raise RevisionConflictError(
                     f"Revision conflict during {operation_name}: {detail}",
@@ -163,7 +170,7 @@ class HTTPTransport:
             if response.is_error:
                 try:
                     detail = response.json()
-                except Exception:
+                except stdlib_json.JSONDecodeError:
                     detail = response.text
                 error_type = UnavailableError if response.status_code >= 500 else HTTPError
                 raise error_type(
@@ -194,7 +201,6 @@ class HTTPTransport:
             self.circuit_breaker.record_failure()
             raise
         except HTTPError as exc:
-            if exc.status in _RETRYABLE_STATUS:
-                if exc.status >= 500:
-                    self.circuit_breaker.record_failure()
+            if exc.status in _RETRYABLE_STATUS and exc.status >= 500:
+                self.circuit_breaker.record_failure()
             raise

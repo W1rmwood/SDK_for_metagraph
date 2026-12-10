@@ -2,7 +2,12 @@ import httpx
 import pytest
 import respx
 
-from metagraph_sdk import MetagraphClient, RevisionConflictError, TimeoutError
+from metagraph_sdk import (
+    MetagraphClient,
+    RevisionConflictError,
+    TimeoutError,
+    UnavailableError,
+)
 
 
 @pytest.fixture
@@ -187,8 +192,8 @@ async def test_search_retries_but_write_timeout_does_not_repeat(client):
 async def test_circuit_breaker_opens_on_transient_failures(client):
     route = respx.get("http://storage.test/health").mock(return_value=httpx.Response(503))
     for _ in range(5):
-        with pytest.raises(Exception):
+        with pytest.raises(UnavailableError):
             await client.health()
     assert route.call_count >= 5
-    with pytest.raises(Exception):
+    with pytest.raises(UnavailableError):
         await client.health()

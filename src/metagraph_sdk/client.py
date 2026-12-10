@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any, TypeVar
+from types import TracebackType
+from typing import Any, Self, TypeVar
 from urllib.parse import quote
 
 from pydantic import BaseModel, ValidationError
@@ -24,7 +25,6 @@ from .models import (
 )
 from .transport import HTTPTransport, InvalidResponseError
 
-
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -32,11 +32,16 @@ class MetagraphClient:
     def __init__(self, base_url: str, timeout: float = 30.0, *, retries: int = 2):
         self.transport = HTTPTransport(base_url, timeout=timeout, retries=retries)
 
-    async def __aenter__(self) -> MetagraphClient:
+    async def __aenter__(self) -> Self:
         await self.transport.__aenter__()
         return self
 
-    async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
         await self.transport.__aexit__(exc_type, exc, tb)
 
     async def aclose(self) -> None:
@@ -162,6 +167,13 @@ class MetagraphClient:
             operation_name="structured query",
         )
         return self._parse(StructuredQueryResponse, data, "structured query")
+
+    async def query_text(self, source: str, *, revision: int | None = None) -> StructuredQueryResponse:
+        from .query_text import compile_query
+
+        compiled = compile_query(source, revision=revision)
+        result = await self.execute_structured_query(compiled.request)
+        return compiled.project(result)
 
     async def get_element_history(
         self,

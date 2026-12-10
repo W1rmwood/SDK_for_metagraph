@@ -72,6 +72,21 @@ py .\examples\langgraph_demo.py recall
 
 Замените факт на `Пользователь предпочитает JavaScript` и повторите первый и второй этапы, чтобы увидеть другой шаблон.
 
+## TextQuery-подобный запрос
+
+SDK может скомпилировать ограниченный XQuery-подобный текст в документированный `StructuredQueryRequest`:
+
+```python
+result = await client.query_text(
+    'for $s in elements("Student") where $s.Course >= 2 '
+    'return {studentId: $s.Id, name: $s.Name}',
+    revision=12,
+)
+print(result.rows)
+```
+
+Компилятор не создаёт отдельный server route: он проверяет subset, конвертирует литералы и вызывает `/api/v1/query/structured` с точной ревизией.
+
 ## Демо контролируемой записи
 
 Создайте предложение на текущей ревизии хранилища:

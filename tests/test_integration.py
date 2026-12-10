@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from metagraph_sdk import MetagraphClient, MemoryScope
+from metagraph_sdk import MemoryScope, MetagraphClient
 
 
 @pytest.mark.asyncio
