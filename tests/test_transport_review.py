@@ -2,7 +2,7 @@ import httpx
 import pytest
 import respx
 
-from metagraph_sdk import MetagraphClient, RevisionConflictError
+from metagraph_sdk import HTTPError, MetagraphClient, RevisionConflictError, UnavailableError
 from metagraph_sdk.transport import CircuitBreaker, HTTPTransport
 
 
@@ -17,6 +17,25 @@ from metagraph_sdk.transport import CircuitBreaker, HTTPTransport
 def test_transport_rejects_invalid_configuration(base_url, timeout, retries, message):
     with pytest.raises(ValueError, match=message):
         HTTPTransport(base_url, timeout=timeout, retries=retries)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_temporary_http_408_affects_circuit_breaker():
+    route = respx.get("http://storage.test/health").mock(
+        return_value=httpx.Response(408, json={"error": "request timeout"})
+    )
+
+    async with MetagraphClient("http://storage.test", retries=0) as client:
+        threshold = client.transport.circuit_breaker.failure_threshold
+        for _ in range(threshold):
+            with pytest.raises(HTTPError) as caught:
+                await client.health()
+            assert caught.value.status == 408
+
+        assert route.call_count == threshold
+        with pytest.raises(UnavailableError, match="Circuit breaker is open"):
+            await client.health()
 
 
 def test_circuit_breaker_rejects_invalid_settings():

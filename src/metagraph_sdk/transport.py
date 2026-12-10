@@ -201,6 +201,6 @@ class HTTPTransport:
             self.circuit_breaker.record_failure()
             raise
         except HTTPError as exc:
-            if exc.status in _RETRYABLE_STATUS and exc.status >= 500:
+            if exc.status in _RETRYABLE_STATUS:
                 self.circuit_breaker.record_failure()
             raise
