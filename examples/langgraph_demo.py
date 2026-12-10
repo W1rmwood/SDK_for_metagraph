@@ -5,7 +5,7 @@ import os
 
 from langgraph.graph import END, START, StateGraph
 
-from metagraph_sdk import MetagraphClient, MemoryScope
+from metagraph_sdk import MetagraphClient, MemoryScope, RevisionConflictError
 from metagraph_sdk.langgraph import LangGraphMemoryAdapter
 
 
@@ -62,18 +62,43 @@ async def run_proposal_create(reason: str, operation_type: str, target_id: str |
             "reason": reason,
             "operations": [operation],
         })
-        return proposal.model_dump(by_alias=True)
+        return {
+            "step": "proposal_created",
+            "baseRevision": head.revision,
+            "proposal": proposal.model_dump(by_alias=True),
+        }
 
 
 async def run_proposal_decide(proposal_id: str, approve: bool, reviewer: str, comment: str | None) -> dict:
     base_url = os.getenv("METAGRAPH_URL", "http://localhost:5080")
     async with MetagraphClient(base_url) as client:
-        proposal = await client.decide_proposal(proposal_id, {
-            "approve": approve,
-            "reviewer": reviewer,
-            "comment": comment,
-        })
-        return proposal.model_dump(by_alias=True)
+        before = await client.head_revision()
+        try:
+            proposal = await client.decide_proposal(proposal_id, {
+                "approve": approve,
+                "reviewer": reviewer,
+                "comment": comment,
+            })
+        except RevisionConflictError as exc:
+            after = await client.head_revision()
+            return {
+                "step": "proposal_decision_conflict",
+                "proposalId": proposal_id,
+                "httpStatus": exc.status,
+                "revisionBefore": before.revision,
+                "revisionAfter": after.revision,
+                "decision": "approved" if approve else "rejected",
+                "proposal": None,
+            }
+        after = await client.head_revision()
+        return {
+            "step": "proposal_decided",
+            "proposalId": proposal_id,
+            "revisionBefore": before.revision,
+            "revisionAfter": after.revision,
+            "decision": "approved" if approve else "rejected",
+            "proposal": proposal.model_dump(by_alias=True),
+        }
 
 
 async def run(mode: str, fact: str | None, query: str) -> dict:
@@ -121,7 +146,7 @@ def main() -> None:
         fact = getattr(args, "fact", None)
         query = getattr(args, "query", "Python programming language preference")
         result = asyncio.run(run(args.mode, fact, query))
-    print(result)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

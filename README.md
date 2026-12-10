@@ -87,7 +87,21 @@ py .\examples\langgraph_demo.py proposal-decide 'P#1' --approve
 py .\examples\langgraph_demo.py proposal-decide 'P#2' --reject
 ```
 
-Устаревшая базовая ревизия будет обработана SDK как `RevisionConflictError` с HTTP-статусом `409`; основные данные не меняются до решения по предложению.
+Устаревшая базовая ревизия будет обработана SDK как `RevisionConflictError` с HTTP-статусом `409`. Демо выводит JSON-трассировку с ревизией до решения, ревизией после решения, статусом предложения и типом решения. Основные данные не меняются до отдельного approve/reject действия.
+
+Пример трассировки конфликта:
+
+```json
+{
+  "step": "proposal_decision_conflict",
+  "proposalId": "P#42",
+  "httpStatus": 409,
+  "revisionBefore": 42,
+  "revisionAfter": 43,
+  "decision": "approved",
+  "proposal": null
+}
+```
 
 ## Расхождения с контрактом
 
