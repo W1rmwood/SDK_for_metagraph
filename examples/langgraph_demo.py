@@ -5,7 +5,7 @@ import os
 
 from langgraph.graph import END, START, StateGraph
 
-from metagraph_sdk import MetagraphClient, MemoryScope, RevisionConflictError
+from metagraph_sdk import MemoryScope, MetagraphClient, RevisionConflictError
 from metagraph_sdk.langgraph import LangGraphMemoryAdapter
 
 
