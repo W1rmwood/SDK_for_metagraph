@@ -42,6 +42,10 @@ class RevisionConflictError(HTTPError):
     pass
 
 
+class NotFoundError(HTTPError):
+    pass
+
+
 class InvalidResponseError(SDKError):
     pass
 
@@ -172,7 +176,12 @@ class HTTPTransport:
                     detail = response.json()
                 except stdlib_json.JSONDecodeError:
                     detail = response.text
-                error_type = UnavailableError if response.status_code >= 500 else HTTPError
+                if response.status_code == 404:
+                    error_type = NotFoundError
+                elif response.status_code >= 500:
+                    error_type = UnavailableError
+                else:
+                    error_type = HTTPError
                 raise error_type(
                     f"HTTP {response.status_code} during {operation_name}: {detail}",
                     status=response.status_code,

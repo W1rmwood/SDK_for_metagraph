@@ -124,5 +124,5 @@ py .\examples\langgraph_demo.py proposal-decide 'P#2' --reject
 |---|---|---|
 | get/update/delete/history элемента памяти | Не реализовано без маршрута-подмены | В памяти YAML есть только `PUT /api/v1/memory/items` и `POST /api/v1/memory/search`; отдельного чтения, изменения, удаления и истории записи нет |
 | Удаление элемента метаграфа | Не реализовано без маршрута-подмены | В YAML нет `DELETE /api/v1/elements/{id}` |
-| Текстовый XQuery-подобный запрос метаграфа | Не реализовано; есть структурированный запрос | В YAML нет текстового маршрута или поля `queryText` для `/api/v1/query/structured` |
+| Текстовый XQuery-подобный запрос метаграфа | Реализован ограниченный client-side compiler в `query_text()` поверх `/api/v1/query/structured` | В YAML нет текстового маршрута; server-native MetaQuery не реализован клиентским SDK |
 | Поиск памяти по `queryText` | Реализован через `POST /api/v1/memory/search` | Ничего дополнительно в SDK не требуется |

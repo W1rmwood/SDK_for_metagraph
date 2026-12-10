@@ -13,7 +13,7 @@ class APIModel(BaseModel):
 
 
 class TypedLiteral(APIModel):
-    data_type: str = Field(alias="dataType")
+    data_type: Literal["bool", "int64", "decimal", "float64", "string", "bytes", "dateTime", "date", "time", "duration", "guid", "gepRef"] = Field(alias="dataType")
     value: Any
 
 
@@ -24,7 +24,7 @@ class HealthResponse(APIModel):
 
 
 class RevisionInfo(APIModel):
-    revision: int
+    revision: int = Field(ge=0, le=2**64 - 1)
     committed_at_utc: str = Field(alias="committedAtUtc")
     author: str | None = None
     comment: str | None = None
@@ -98,7 +98,7 @@ class HistoryResponse(APIModel):
 
 
 class MemoryScope(APIModel):
-    agent_id: str = Field(alias="agentId")
+    agent_id: str = Field(min_length=1, alias="agentId")
     user_id: str | None = Field(default=None, alias="userId")
     session_id: str | None = Field(default=None, alias="sessionId")
     task_id: str | None = Field(default=None, alias="taskId")
@@ -135,7 +135,7 @@ class UpdateElementRequest(APIModel):
 
 
 class InternKeyRequest(APIModel):
-    pairs: list[AxisValuePair]
+    pairs: list[AxisValuePair] = Field(min_length=1)
     attach_values: list[str] | None = Field(default=None, alias="attachValues")
 
 
@@ -165,7 +165,7 @@ class TraversalStep(APIModel):
     direction: Literal["outbound", "inbound", "children", "parents", "keysWithMember"]
     link_kind: str = Field(alias="linkKind")
     target_type: str | None = Field(default=None, alias="targetType")
-    max_depth: int = Field(default=1, alias="maxDepth")
+    max_depth: int = Field(default=1, ge=1, le=10, alias="maxDepth")
 
 
 class SortClause(APIModel):
@@ -187,8 +187,8 @@ class StructuredQueryRequest(APIModel):
     group_by_fields: list[str] | None = Field(default=None, alias="groupByFields")
     aggregates: list[AggregateClause] | None = None
     order_by: list[SortClause] | None = Field(default=None, alias="orderBy")
-    skip: int = 0
-    take: int = 100
+    skip: int = Field(default=0, ge=0)
+    take: int = Field(default=100, ge=1)
     revision: int | None = None
 
 
@@ -208,7 +208,7 @@ class MemorySearchRequest(APIModel):
     memory_kind: Literal["Working", "Episodic", "Semantic"] | None = Field(default=None, alias="memoryKind")
     query_text: str | None = Field(default=None, alias="queryText")
     tags: list[str] | None = None
-    limit: int = 20
+    limit: int = Field(default=20, ge=0)
     revision: int | None = None
 
 
@@ -219,9 +219,9 @@ class ProposalOperation(APIModel):
 
 
 class CreateProposalRequest(APIModel):
-    agent_id: str = Field(alias="agentId")
+    agent_id: str = Field(min_length=1, alias="agentId")
     session_id: str | None = Field(default=None, alias="sessionId")
-    base_revision: int = Field(alias="baseRevision")
+    base_revision: int = Field(ge=0, le=2**64 - 1, alias="baseRevision")
     reason: str
     operations: list[ProposalOperation]
 
@@ -235,7 +235,7 @@ class ProposalDecisionRequest(APIModel):
 class Proposal(APIModel):
     proposal_id: str = Field(alias="proposalId")
     status: Literal["Pending", "Approved", "Rejected", "Conflicted"]
-    base_revision: int = Field(alias="baseRevision")
+    base_revision: int = Field(ge=0, le=2**64 - 1, alias="baseRevision")
     committed_revision: int | None = Field(default=None, alias="committedRevision")
     agent_id: str | None = Field(default=None, alias="agentId")
     reason: str | None = None

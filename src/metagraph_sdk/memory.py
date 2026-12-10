@@ -27,6 +27,7 @@ class Memory:
         source: str | None = None,
         author: str | None = None,
     ) -> MemoryItem:
+        """Save a fact or structured value in the configured memory scope."""
         body: dict = {
             "scope": self.scope.model_dump(by_alias=True, exclude_none=True),
             "memoryKind": kind,
@@ -53,6 +54,7 @@ class Memory:
         limit: int = 20,
         revision: int | None = None,
     ) -> list[MemoryItem]:
+        """Search memory text, kind and tags within the configured scope."""
         body: dict = {
             "scope": self.scope.model_dump(by_alias=True, exclude_none=True),
             "limit": limit,

@@ -59,6 +59,7 @@ class MetagraphClient:
             ) from exc
 
     async def health(self) -> HealthResponse:
+        """Check storage availability and return the health payload."""
         data = await self.transport.request("GET", "/health", allow_retry=True, operation_name="health")
         return self._parse(HealthResponse, data, "health")
 
@@ -169,6 +170,7 @@ class MetagraphClient:
         return self._parse(StructuredQueryResponse, data, "structured query")
 
     async def query_text(self, source: str, *, revision: int | None = None) -> StructuredQueryResponse:
+        """Compile the supported text subset and execute it as a structured query."""
         from .query_text import compile_query
 
         compiled = compile_query(source, revision=revision)

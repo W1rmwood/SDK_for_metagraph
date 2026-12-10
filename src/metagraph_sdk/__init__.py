@@ -17,6 +17,7 @@ from .query_text import CompiledQuery, compile_query
 from .transport import (
     HTTPError,
     InvalidResponseError,
+    NotFoundError,
     RevisionConflictError,
     SDKError,
     TimeoutError,
@@ -37,6 +38,7 @@ __all__ = [
     "MemoryScope",
     "MemorySearchRequest",
     "MetagraphClient",
+    "NotFoundError",
     "ProposalDecisionRequest",
     "RevisionConflictError",
     "SDKError",

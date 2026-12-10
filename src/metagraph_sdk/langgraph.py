@@ -18,7 +18,9 @@ class LangGraphMemoryAdapter:
         self.memory = memory
 
     async def remember(self, fact: str) -> MemoryItem:
+        """Store a semantic fact through the configured memory interface."""
         return await self.memory.put(fact, kind="Semantic", source="langgraph-demo")
 
     async def recall(self, query: str) -> list[MemoryItem]:
+        """Search memory using the narrow LangGraph adapter interface."""
         return await self.memory.search(query)

@@ -2,7 +2,13 @@ import httpx
 import pytest
 import respx
 
-from metagraph_sdk import HTTPError, MetagraphClient, RevisionConflictError, UnavailableError
+from metagraph_sdk import (
+    HTTPError,
+    MetagraphClient,
+    NotFoundError,
+    RevisionConflictError,
+    UnavailableError,
+)
 from metagraph_sdk.transport import CircuitBreaker, HTTPTransport
 
 
@@ -38,6 +44,22 @@ async def test_temporary_http_408_affects_circuit_breaker():
             await client.health()
 
 
+@pytest.mark.asyncio
+@respx.mock
+async def test_404_is_distinct_and_not_retried():
+    route = respx.get("http://storage.test/api/v1/elements/Missing%231").mock(
+        return_value=httpx.Response(404, json={"error": "element not found"})
+    )
+
+    async with MetagraphClient("http://storage.test") as client:
+        with pytest.raises(NotFoundError) as caught:
+            await client.get_element("Missing#1")
+
+    assert caught.value.status == 404
+    assert caught.value.detail == {"error": "element not found"}
+    assert route.call_count == 1
+
+
 def test_circuit_breaker_rejects_invalid_settings():
     with pytest.raises(ValueError, match="failure_threshold"):
         CircuitBreaker(failure_threshold=0)
@@ -58,3 +80,23 @@ async def test_conflict_preserves_server_detail():
 
     assert caught.value.status == 409
     assert caught.value.detail == {"error": "stale revision", "headRevision": 43}
+
+
+def test_models_reject_invalid_contract_values():
+    from pydantic import ValidationError
+
+    from metagraph_sdk.models import (
+        CreateProposalRequest,
+        InternKeyRequest,
+        MemoryScope,
+        MemorySearchRequest,
+    )
+
+    with pytest.raises(ValidationError):
+        MemoryScope(agentId="")
+    with pytest.raises(ValidationError):
+        MemorySearchRequest(scope=MemoryScope(agentId="agent"), limit=-1)
+    with pytest.raises(ValidationError):
+        InternKeyRequest(pairs=[])
+    with pytest.raises(ValidationError):
+        CreateProposalRequest(agentId="agent", baseRevision=-1, reason="test", operations=[])
